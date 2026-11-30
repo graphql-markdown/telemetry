@@ -37,3 +37,19 @@ describe("dashboard time series days", () => {
     expect(app).toMatch(/var days = fillDays\(/);
   });
 });
+
+const compareVersions = runInNewContext(`${grab("compareVersions")}\ncompareVersions`) as (a: string, b: string) => number;
+
+describe("dashboard version series order", () => {
+  it("sorts versions by numeric segment", () => {
+    expect(["1.25", "1.28", "1.9", "1.27", "2.0", "1.26"].sort(compareVersions)).toEqual(["1.9", "1.25", "1.26", "1.27", "1.28", "2.0"]);
+  });
+
+  it("puts a shorter prefix first and non-numeric values after numeric ones", () => {
+    expect(["1.2.1", "1.2", "unknown", "1.10"].sort(compareVersions)).toEqual(["1.2", "1.2.1", "1.10", "unknown"]);
+  });
+
+  it("renderSeries sorts the versions panel with it", () => {
+    expect(app).toMatch(/if \(section\.dataset\.order === "version"\) values\.sort\(compareVersions\);/);
+  });
+});

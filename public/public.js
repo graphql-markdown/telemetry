@@ -96,9 +96,25 @@
     }, chart.cols, chart.holder);
   }
 
+  /* Orders dotted versions by numeric segment (1.9 < 1.10); non-numeric segments sort after numeric ones. */
+  function compareVersions(a, b) {
+    var pa = String(a).split("."), pb = String(b).split(".");
+    for (var i = 0; i < Math.max(pa.length, pb.length); i++) {
+      var x = pa[i], y = pb[i];
+      if (x === undefined) return -1;
+      if (y === undefined) return 1;
+      var nx = /^\d+$/.test(x), ny = /^\d+$/.test(y);
+      if (nx && ny) { if (Number(x) !== Number(y)) return Number(x) - Number(y); }
+      else if (nx !== ny) return nx ? -1 : 1;
+      else if (x !== y) return x < y ? -1 : 1;
+    }
+    return 0;
+  }
+
   function renderSeries(section, data) {
     var seen = Array.from(new Set(data.series.map(function (r) { return r.day; }))).sort();
     var values = data.totals.map(function (t) { return t.value; });
+    if (section.dataset.order === "version") values.sort(compareVersions);
     // Days without rows are zero, not missing: fill every day between the first and the last
     // so the line does not interpolate across them (the export only carries days with data).
     var days = [];

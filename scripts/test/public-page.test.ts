@@ -317,6 +317,30 @@ describe("public.js behaviour", () => {
     ]);
   });
 
+  it("orders version series by version, not by run count", async () => {
+    const mixed = {
+      ...fixture,
+      panels: {
+        ...fixture.panels,
+        versions: {
+          series: [
+            { day: "2026-01-01", value: "1.25", n: 40 },
+            { day: "2026-01-01", value: "1.26", n: 30 },
+            { day: "2026-01-01", value: "1.28", n: 20 },
+            { day: "2026-01-01", value: "1.27", n: 10 },
+            { day: "2026-01-01", value: "1.9", n: 5 },
+          ],
+          totals: [{ value: "1.25", n: 40 }, { value: "1.26", n: 30 }, { value: "1.28", n: 20 }, { value: "1.27", n: 10 }, { value: "1.9", n: 5 }],
+          suppressed_count: 0,
+        },
+      },
+    };
+    const r = await runPage(ok(mixed));
+    expect(r.plots[0].opts.series.slice(1).map((s: any) => s.label)).toEqual(["1.9", "1.25", "1.26", "1.27", "1.28"]);
+    expect(r.plots[0].cols.slice(1)).toEqual([[5], [40], [30], [10], [20]]);
+    expect(byTag(section(r, "versions"), "th").map((t) => t.textContent)).toEqual(["Day", "1.9", "1.25", "1.26", "1.27", "1.28"]);
+  });
+
   it("settings panel sums totals per setting", async () => {
     const r = await runPage(ok(fixture));
     const s = section(r, "settings");
