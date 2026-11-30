@@ -11,6 +11,12 @@ const html = read("public/index.html");
 const js = read("public/public.js");
 
 const PANELS = ["versions", "ci", "provider", "formatter", "graphql", "loader", "settings"];
+// The only external references are navigation links: the project site, the licence and the source.
+const NAV_LINKS = [
+  "https://graphql-markdown.dev/",
+  "https://github.com/graphql-markdown/telemetry/blob/main/LICENSE",
+  "https://github.com/graphql-markdown/telemetry",
+];
 
 describe("public page static checks", () => {
   it("has CSP meta, no inline script/style, no absolute URLs", () => {
@@ -21,9 +27,8 @@ describe("public page static checks", () => {
     expect(html).not.toMatch(/<style\b/i);
     expect(html).not.toMatch(/\sstyle=/);
     expect(html).not.toMatch(/\son[a-z]+=/i);
-    // The only external reference is the navigation link to the project site.
-    const withoutProjectLink = html.replace('<a href="https://graphql-markdown.dev/" rel="noopener">', "<a>");
-    for (const text of [withoutProjectLink, js]) expect(text).not.toMatch(/https?:\/\//);
+    const withoutNavLinks = NAV_LINKS.reduce((page, url) => page.replace(`<a href="${url}" rel="noopener">`, "<a>"), html);
+    for (const text of [withoutNavLinks, js]) expect(text).not.toMatch(/https?:\/\//);
   });
 
   it("references the shared dashboard assets relatively", () => {
@@ -79,6 +84,13 @@ describe("public page static checks", () => {
     expect(foot("debounced")).toBe("Debounced 1d · all view");
     expect(html).toContain("Local and CI runs are counted together; the CI vs local chart and the CI provider panel split them.");
     expect(html).not.toContain("every other figure covers local runs");
+  });
+
+  it("footer carries the copyright, licence and source links", () => {
+    const colophon = /<div class="colophon">([\s\S]*?)<\/div>/.exec(html)![1];
+    expect(colophon).toContain('Copyright © <span id="copyrightYears">2026</span> Grégory Heitz');
+    expect(colophon).toContain('<a href="https://github.com/graphql-markdown/telemetry/blob/main/LICENSE" rel="noopener">MIT License</a>');
+    expect(colophon).toContain('<a href="https://github.com/graphql-markdown/telemetry" rel="noopener">Source on GitHub</a>');
   });
 
   it("CNAME is exact and _headers is absent", () => {
@@ -193,11 +205,11 @@ const fixture = {
   ],
 };
 
-async function runPage(fetchImpl: () => Promise<unknown>, localStorage?: unknown) {
+async function runPage(fetchImpl: () => Promise<unknown>, localStorage?: unknown, now?: string) {
   const sections = sectionsFromHtml();
   const panels = makeEl("div");
   sections.forEach((s) => panels.appendChild(s));
-  const names = ["status", "statusDot", "rangeLabel", "updated", "themeButton"];
+  const names = ["status", "statusDot", "rangeLabel", "updated", "themeButton", "copyrightYears"];
   const els: Record<string, El> = Object.fromEntries(names.map((n) => [n, makeEl("span")]));
   els.panels = panels;
   const kpis: Record<string, El> = {};
@@ -237,6 +249,14 @@ async function runPage(fetchImpl: () => Promise<unknown>, localStorage?: unknown
     },
     addEventListener() {},
   };
+  if (now) {
+    // A Date whose no-argument form returns the fixed clock; every other form is unchanged.
+    ctx.Date = class extends Date {
+      constructor(...a: ConstructorParameters<typeof Date>) {
+        super(...((a.length ? a : [now]) as []));
+      }
+    };
+  }
   ctx.window = ctx;
   vm.runInNewContext(js, ctx);
   await new Promise((r) => setTimeout(r, 20));
@@ -351,6 +371,11 @@ describe("public.js behaviour", () => {
     expect(byClass(s, "privacy")[0].textContent).toBe("1 value(s) hidden (n<5)");
   });
 
+  it("ends the copyright years at the current year", async () => {
+    expect((await runPage(ok(fixture), undefined, "2026-06-01T12:00:00")).els.copyrightYears.textContent).toBe("2026");
+    expect((await runPage(ok(fixture), undefined, "2028-06-01T12:00:00")).els.copyrightYears.textContent).toBe("2026-2028");
+  });
+
   it("shows unavailable on fetch rejection", async () => {
     const r = await runPage(() => Promise.reject(new Error("net")));
     expect(r.els.panels.textContent).toBe("Statistics are unavailable.");
@@ -395,7 +420,7 @@ describe("build-public.sh", () => {
       expect(res.status).toBe(0);
       const built = (p: string) => resolve(out, p);
       const page = readFileSync(built("index.html"), "utf8");
-      const refs = [...page.matchAll(/\b(?:href|src)="([^"]+)"/g)].map((m) => m[1]).filter((r) => r !== "https://graphql-markdown.dev/");
+      const refs = [...page.matchAll(/\b(?:href|src)="([^"]+)"/g)].map((m) => m[1]).filter((r) => !NAV_LINKS.includes(r));
       expect(refs.length).toBeGreaterThan(5);
       for (const ref of refs) expect(existsSync(built(ref)), ref).toBe(true);
       const cssText = readFileSync(built("style.css"), "utf8");
