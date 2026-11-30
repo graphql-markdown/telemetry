@@ -15,6 +15,7 @@
   var rangeLabel = document.getElementById("rangeLabel");
   var updated = document.getElementById("updated");
   var panels = document.getElementById("panels");
+  var COPYRIGHT_SINCE = 2026;
   var charts = [];
 
   function el(tag, text, cls) {
@@ -227,6 +228,9 @@
     if (theme === "light" || theme === "dark") root.dataset.theme = theme;
     else delete root.dataset.theme;
   }
+  var year = new Date().getFullYear();
+  document.getElementById("copyrightYears").textContent = year > COPYRIGHT_SINCE ? COPYRIGHT_SINCE + "-" + year : String(COPYRIGHT_SINCE);
+
   document.getElementById("themeButton").addEventListener("click", function () {
     var current = root.dataset.theme || (matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light");
     var next = current === "dark" ? "light" : "dark";
