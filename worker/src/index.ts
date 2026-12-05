@@ -5,7 +5,7 @@ import { readBody } from "./body";
 import type { Env, RejectReason } from "./env";
 import { canonicalJson, fingerprints, formatterOf } from "./fingerprint";
 import { previousDay, rollupDay } from "./rollup";
-import { validate } from "./schema";
+import { MIGRATION_SOURCES, validate } from "./schema";
 import { handleStats } from "./stats";
 
 type Json = Record<string, unknown>;
@@ -24,12 +24,18 @@ export type AbuseState = "0" | "1" | "2";
 /** Config JSON beyond this size is replaced (AE allows 5120 bytes of blobs). */
 const MAX_CONFIG_JSON = 3000;
 
+/** The create-only `from` value (blob20); anything outside the allowlist is stored as "". */
+const fromOf = (value: unknown): string => {
+  return (MIGRATION_SOURCES as readonly unknown[]).includes(value) ? String(value) : "";
+};
+
 /**
  * Blob order of a `gqlmd_events` data point (index 0 first):
  * event, fp, fpShape, pkg, pkgVersion, formatter, loader kinds (comma-joined),
  * os, pm, nodeMajor, graphqlMajor, ci, ciProvider, trigger, container, wsl,
  * abuse state, sanitized config JSON (keys sorted at every level), target (create preset, else ""; blob19),
- * errorType (generate failures, else ""; blob20, the last free blob).
+ * blob20, the last free blob, shared by two event kinds: errorType (generate failures, else "")
+ * and from (create events: spectaql, magidoc or other, else ""). Never both on one event.
  * Booleans are "1" or "0". The abuse state (blob17) is "0" clean, "1"
  * quarantined (per-(fp, colo) quarantine or RL_HARD flood) or "2" colo-sampled
  * (RL_COLO tripped, kept at 1/SAMPLE_COLO with that weight).
@@ -62,7 +68,9 @@ export const buildBlobs = (
     abuseState,
     configJson.length > MAX_CONFIG_JSON ? '{"truncated":true}' : configJson,
     String(payload.target ?? ""),
-    String(payload.errorType ?? ""),
+    payload.event === "generate"
+      ? String(payload.errorType ?? "")
+      : fromOf(payload.from),
   ];
 };
 

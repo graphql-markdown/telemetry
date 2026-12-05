@@ -394,6 +394,23 @@ describe("fingerprints", () => {
     expect(blobs[18]).toBe("hugo");
   });
 
+  it("stores the create from as blob20, empty when unknown or absent", async () => {
+    const blob20 = async (extra: Record<string, unknown>) => {
+      const { env, events } = mockEnv();
+      await worker.fetch(
+        post(JSON.stringify(payload({ event: "create_wire", ...extra })), JSON_HEADERS),
+        env,
+      );
+      const blobs: string[] = events.writeDataPoint.mock.calls[0][0].blobs;
+      expect(blobs).toHaveLength(20);
+      return blobs[19];
+    };
+    expect(await blob20({ from: "magidoc" })).toBe("magidoc");
+    expect(await blob20({ from: "other" })).toBe("other");
+    expect(await blob20({ from: "my-private-tool" })).toBe("");
+    expect(await blob20({})).toBe("");
+  });
+
   it("changes both on a config change", async () => {
     const a = await fpOf({});
     const b = await fpOf({ config: { schema: "<path>" } });

@@ -60,6 +60,8 @@ export const LOADER_KINDS = [
   "inline-sdl",
   "unknown",
 ] as const;
+/** Docs generators a create event can name in `from`. */
+export const MIGRATION_SOURCES = ["spectaql", "magidoc", "other"] as const;
 export const MODES = ["scaffold", "wire"] as const;
 export const DIFF_METHODS = ["FORCE", "NONE"] as const;
 export const DEPRECATED_OPTIONS = ["default", "group", "skip"] as const;
@@ -530,6 +532,7 @@ export const validate = (payload: unknown): ValidationResult => {
     ["ciProvider", CI_PROVIDERS],
     ["mode", MODES],
     ["target", FORMATTER_PRESETS],
+    ["from", MIGRATION_SOURCES],
   ];
   for (const [key, allowed] of optional) {
     if (payload[key] === undefined) {

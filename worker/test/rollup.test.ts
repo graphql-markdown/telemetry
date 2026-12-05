@@ -157,6 +157,22 @@ describe("rollupDay", () => {
     expect(sql).toContain("blob17 = '0'");
   });
 
+  it("rolls up the create from for create events only", async () => {
+    mockAe({
+      blob20: [
+        { value: "spectaql", raw: 5, debounced_1h: 2, debounced_1d: 2 },
+        { value: "", raw: 99, debounced_1h: 9, debounced_1d: 9 },
+      ],
+    });
+    await rollupDay(makeEnv(), DAY);
+    const from = (await counts()).filter((r) => r.dim === "from");
+    expect(from.map((r) => r.value)).toEqual(["spectaql", "spectaql", "spectaql"]);
+    expect(from.find((r) => r.measure === "raw")?.n).toBe(5);
+    const sql = sqls.find((q) => q.includes("blob20 AS value")) ?? "";
+    expect(sql).toContain("blob1 IN ('create_scaffold', 'create_wire')");
+    expect(sql).toContain("blob20 != ''");
+  });
+
   it("splits versions by package", async () => {
     mockAe({
       blob5: [{ value: "1.26.1", raw: 7, debounced_1h: 5, debounced_1d: 4 }],
