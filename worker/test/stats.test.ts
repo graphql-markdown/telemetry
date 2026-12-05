@@ -143,6 +143,13 @@ describe("GET /v1/stats", () => {
     expect(await total("measure=colo_sampled")).toBe(9);
   });
 
+  it("accepts the from dimension", async () => {
+    await db.batch([count("2026-10-05", "0", "from", "spectaql", "raw", 5)]);
+    const res = await get(`/v1/stats?dim=from&${Q}`, token);
+    expect(res.status).toBe(200);
+    expect(((await res.json()) as any).totals[0]).toMatchObject({ value: "spectaql", n: 5 });
+  });
+
   it("accepts the target dimension", async () => {
     await db.batch([count("2026-10-05", "0", "target", "docusaurus", "raw", 8)]);
     const res = await get(`/v1/stats?dim=target&${Q}`, token);

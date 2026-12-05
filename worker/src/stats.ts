@@ -21,6 +21,7 @@ export const DIMS = [
   "trigger",
   "container",
   "target",
+  "from",
 ] as const;
 export const MEASURES = ["raw", "debounced_1h", "debounced_1d", "quarantined", "colo_sampled"] as const;
 export const VIEWS = ["local", "ci", "all"] as const;

@@ -88,6 +88,9 @@ const coloSql = (column: string, day: string, extra = ""): string => {
 /** The create target (blob19) only exists on these events; skip the empty value. */
 const TARGET_FILTER = " AND blob1 IN ('create_scaffold', 'create_wire') AND blob19 != ''";
 
+/** The create `from` (blob20, shared with errorType) only counts on create events. */
+const FROM_FILTER = " AND blob1 IN ('create_scaffold', 'create_wire') AND blob20 != ''";
+
 const quarantinedSql = (day: string): string => {
   return (
     `SELECT blob1 AS value, blob12 AS ci, SUM(_sample_interval * double1) AS n ` +
@@ -353,6 +356,16 @@ export const rollupDay = async (env: Env, day: string): Promise<number> => {
   for (const row of await query(env, coloSql("blob19", day, TARGET_FILTER))) {
     if (String(row.value) !== "") {
       addColo(counts, "target", String(row.value), row);
+    }
+  }
+  for (const row of await query(env, dimSql("blob20", day, FROM_FILTER))) {
+    if (String(row.value) !== "") {
+      addMeasures(counts, "from", String(row.value), row);
+    }
+  }
+  for (const row of await query(env, coloSql("blob20", day, FROM_FILTER))) {
+    if (String(row.value) !== "") {
+      addColo(counts, "from", String(row.value), row);
     }
   }
   for (const row of await query(env, quarantinedSql(day))) {

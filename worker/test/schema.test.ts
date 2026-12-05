@@ -66,6 +66,17 @@ describe("validate: accepted payloads", () => {
     expect(validate(payload)).toEqual({ ok: true, value: payload });
   });
 
+  it("accepts a create event with from", () => {
+    const payload = { ...base(), event: "create_wire", trigger: "create", mode: "wire", from: "spectaql" };
+    expect(validate(payload)).toEqual({ ok: true, value: payload });
+  });
+
+  it("normalizes an unknown from to unknown-value and rejects a non-string", () => {
+    const create = { ...base(), event: "create_wire", trigger: "create" };
+    expect(validate({ ...create, from: "redoc" })).toMatchObject({ ok: true, value: { from: "unknown-value" } });
+    expect(validate({ ...create, from: 3 })).toMatchObject({ ok: false });
+  });
+
   it("accepts graphqlMajor unknown and prerelease versions", () => {
     const payload = { ...base(), graphqlMajor: "unknown", pkgVersion: "1.2.3-rc.1" };
     expect(validate(payload).ok).toBe(true);
