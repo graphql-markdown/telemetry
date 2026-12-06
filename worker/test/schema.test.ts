@@ -350,9 +350,9 @@ describe("validate: key allowlist", () => {
   });
 
   it("accepts the watch flags in cli", () => {
-    expect(validate({ ...base(), cli: { watch: true, watchInterval: 60 } })).toMatchObject({
+    expect(validate({ ...base(), cli: { watch: true, watchInterval: 60, watchClean: true } })).toMatchObject({
       ok: true,
-      value: { cli: { watch: true } },
+      value: { cli: { watch: true, watchClean: true } },
     });
   });
 
