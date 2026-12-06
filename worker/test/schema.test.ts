@@ -349,6 +349,13 @@ describe("validate: key allowlist", () => {
     expect(validate(withConfig(config))).toEqual({ ok: false, reason: "schema" });
   });
 
+  it("accepts the watch flags in cli", () => {
+    expect(validate({ ...base(), cli: { watch: true, watchInterval: 60 } })).toMatchObject({
+      ok: true,
+      value: { cli: { watch: true } },
+    });
+  });
+
   it("rejects an arbitrary key in cli", () => {
     expect(validate({ ...base(), cli: { myFlag: true } })).toEqual({
       ok: false,
