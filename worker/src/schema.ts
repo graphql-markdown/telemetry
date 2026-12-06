@@ -301,6 +301,8 @@ export const CLI_KEYS: ReadonlySet<string> = new Set([
   "only",
   "tmp",
   "telemetry",
+  "watch",
+  "watchInterval",
 ]);
 
 const NO_NAMES: ReadonlySet<string> = new Set();
