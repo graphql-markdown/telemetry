@@ -16,6 +16,10 @@ updates:
       interval: weekly
     commit-message:
       prefix: "⬆️ chore(deps)"
+    ignore:
+      # @cloudflare/vitest-pool-workers peers on vitest ^4; drop once it supports 5.
+      - dependency-name: vitest
+        update-types: ["version-update:semver-major"]
     groups:
       minor-and-patch:
         update-types: [minor, patch]
